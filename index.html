@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Thực đơn 1 tháng – Tick nhanh (HTML thuần)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Tailwind config (light mode only)
+    tailwind.config = {
+      darkMode: false,
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: '#2563eb',
+            }
+          },
+          boxShadow: {
+            card: '0 2px 8px rgba(0,0,0,0.08)'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html{color-scheme: light}
+    /* Accordion animation */
+    .accordion-content{ height: 0; overflow: hidden; transition: height .25s ease; }
+    .accordion-content.open{ height: auto; }
+    .btn{ @apply inline-flex items-center px-3 py-1.5 rounded-md border text-sm; }
+  </style>
+</head>
+<body class="bg-white text-slate-900 min-h-screen">
+  <div class="mx-auto max-w-5xl p-4 md:p-6">
+    <header class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-4">
+      <div>
+        <h1 class="text-2xl md:text-3xl font-bold tracking-tight">Thực đơn 1 tháng – Gọn gàng, dễ tick</h1>
+        <p class="text-slate-600">Mặc định <b>auto bung ngày mai</b>. Tiến độ được lưu vào trình duyệt.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="inline-flex rounded-md border bg-white">
+          <button id="tab-today" class="px-3 py-1.5 text-sm border-r hover:bg-slate-50">Hôm nay</button>
+          <button id="tab-tomorrow" class="px-3 py-1.5 text-sm border-r bg-slate-100 font-medium">Ngày mai</button>
+          <button id="tab-all" class="px-3 py-1.5 text-sm hover:bg-slate-50">Tất cả</button>
+        </div>
+        <label class="flex items-center gap-2 text-sm text-slate-600">
+          <input id="compact-toggle" type="checkbox" class="h-4 w-4" /> Chế độ gọn
+        </label>
+      </div>
+    </header>
+
+    <div id="scopeInfo" class="mb-4 text-sm text-slate-600"></div>
+
+    <div id="accordion" class="space-y-3"></div>
+
+    <footer class="text-xs text-slate-500 mt-6">
+      <hr class="my-3"/>
+      <p>Mẹo bấm-nút: Bật <b>nồi cơm</b> trước, cho <b>cá/thịt</b> vào <b>nồi chiên không dầu</b>, và dùng <b>chảo</b> nấu 1 món xào + 1 canh. Khi cơm chín là xong 3 món.</p>
+    </footer>
+  </div>
+
+  <script>
+    // ===== DATA =====
+    const MENU = [
+      { day: 1, lunch: ["Cá điêu hồng chiên giòn","Rau muống xào tỏi","Canh bí đỏ thịt băm"], dinner: ["Thịt ba rọi kho tiêu","Dưa leo cà chua","Canh khoai mỡ thịt băm"]},
+      { day: 2, lunch: ["Gà xào lá cách","Đậu bắp luộc","Canh bí đao sườn"], dinner: ["Hàu nướng mỡ hành","Rau muống luộc","Trứng chiên cà chua"]},
+      { day: 3, lunch: ["Cá kho cà chua","Đậu hủ chiên nước mắm","Canh rau muống chua"], dinner: ["Thịt ba rọi rang cháy cạnh","Bắp luộc","Canh đậu hủ cà chua"]},
+      { day: 4, lunch: ["Sườn ram mặn","Rau muống xào","Canh bí đỏ thịt"], dinner: ["Gà chiên nước mắm","Dưa leo ăn sống","Canh cà tím thịt băm"]},
+      { day: 5, lunch: ["Trứng vịt chiên lá cách","Đậu bắp luộc","Canh bí đao thịt"], dinner: ["Cá nướng giấy bạc","Rau muống luộc","Canh khoai mỡ trứng"]},
+      { day: 6, lunch: ["Thịt bằm xào cà tím","Đậu hủ sốt cà chua","Canh rau muống chua"], dinner: ["Hàu chiên trứng","Dưa leo cà chua ăn kèm","Canh sườn bí đỏ"]},
+      { day: 7, lunch: ["Gà kho gừng","Rau muống xào","Canh đậu bắp chua"], dinner: ["Thịt luộc cuốn dưa leo","Bắp hấp","Canh khoai mỡ thịt băm"]},
+      { day: 8, lunch: ["Cá điêu hồng hấp hành gừng","Rau muống luộc","Canh bí đao thịt"], dinner: ["Thịt ba rọi kho trứng vịt","Dưa leo cà chua","Canh cà tím nấu thịt"]},
+      { day: 9, lunch: ["Gà chiên giòn (nồi chiên)","Đậu bắp hấp","Canh bí đỏ"], dinner: ["Hàu xào lá cách","Rau muống xào","Canh rau muống chua"]},
+      { day: 10, lunch: ["Thịt bằm xào bắp","Đậu hủ chiên sả","Canh bí đao"], dinner: ["Cá kho tiêu","Rau muống luộc","Canh khoai mỡ thịt băm"]},
+      { day: 11, lunch: ["Sườn nướng mật ong (nồi chiên)","Rau muống xào","Canh cà chua"], dinner: ["Gà kho lá chanh","Đậu hủ sốt cà","Canh bí đỏ"]},
+      { day: 12, lunch: ["Trứng gà chiên hành","Rau muống luộc","Canh đậu bắp"], dinner: ["Cá điêu hồng nướng muối ớt","Dưa leo cà chua","Canh bí đao"]},
+      { day: 13, lunch: ["Thịt ba rọi ram mặn","Bắp hấp","Canh khoai mỡ"], dinner: ["Hàu chiên giòn (nồi chiên)","Rau muống xào","Canh cà tím"]},
+      { day: 14, lunch: ["Gà rang muối","Rau muống luộc","Canh bí đỏ thịt"], dinner: ["Thịt bằm xào đậu bắp","Đậu hủ chiên nước mắm","Canh rau muống chua"]},
+      { day: 15, lunch: ["Cá điêu hồng nấu ngót","Rau muống xào","Canh bí đao"], dinner: ["Thịt ba rọi kho quẹt","Rau luộc thập cẩm","Canh bí đỏ"]},
+      { day: 16, lunch: ["Gà hấp hành","Dưa leo ăn sống","Canh khoai mỡ"], dinner: ["Hàu sốt me","Rau muống xào","Canh đậu hủ cà chua"]},
+      { day: 17, lunch: ["Thịt bằm xào bí đỏ","Đậu hủ chiên giòn","Canh rau muống"], dinner: ["Cá nướng giấy bạc","Rau muống luộc","Canh khoai mỡ trứng"]},
+      { day: 18, lunch: ["Sườn kho tiêu","Rau muống xào","Canh cà chua"], dinner: ["Gà chiên nước mắm","Đậu bắp hấp","Canh bí đao"]},
+      { day: 19, lunch: ["Trứng vịt kho thịt","Rau muống luộc","Canh đậu hủ"], dinner: ["Cá kho hành","Rau muống xào","Canh bí đỏ"]},
+      { day: 20, lunch: ["Thịt ram gừng","Bắp luộc","Canh cà tím thịt băm"], dinner: ["Hàu chiên trứng","Dưa leo cà chua","Canh khoai mỡ"]},
+      { day: 21, lunch: ["Gà xào sả ớt","Rau muống xào","Canh bí đao"], dinner: ["Thịt bằm xào bắp","Đậu hủ sốt cà","Canh rau muống"]},
+      { day: 22, lunch: ["Cá điêu hồng chiên nước mắm","Rau muống luộc","Canh bí đỏ"], dinner: ["Thịt ba rọi kho tiêu","Dưa leo ăn sống","Canh khoai mỡ"]},
+      { day: 23, lunch: ["Gà kho sả","Rau muống xào","Canh đậu bắp"], dinner: ["Hàu nướng mỡ hành","Bắp hấp","Canh bí đao"]},
+      { day: 24, lunch: ["Thịt bằm xào cà chua","Đậu hủ chiên giòn","Canh rau muống"], dinner: ["Cá nướng muối ớt","Rau muống luộc","Canh khoai mỡ thịt"]},
+      { day: 25, lunch: ["Sườn ram ngọt","Rau muống xào","Canh bí đỏ"], dinner: ["Gà hấp muối","Dưa leo cà chua","Canh đậu hủ"]},
+      { day: 26, lunch: ["Trứng gà chiên lá cách","Rau muống luộc","Canh cà tím"], dinner: ["Cá kho cà chua","Rau muống xào","Canh bí đao"]},
+      { day: 27, lunch: ["Thịt ba rọi rim mắm","Bắp hấp","Canh khoai mỡ"], dinner: ["Hàu chiên giòn","Rau muống xào","Canh bí đỏ"]},
+      { day: 28, lunch: ["Gà kho gừng","Rau muống luộc","Canh đậu bắp"], dinner: ["Thịt bằm xào bí đỏ","Đậu hủ chiên nước mắm","Canh rau muống"]},
+      { day: 29, lunch: ["Cá điêu hồng hấp cuốn bánh tráng","Rau muống luộc","Canh bí đỏ"], dinner: ["Thịt ba rọi kho trứng","Dưa leo ăn sống","Canh khoai mỡ"]},
+      { day: 30, lunch: ["Gà rang muối","Rau muống xào","Canh bí đao"], dinner: ["Hàu sốt me","Đậu bắp luộc","Canh rau muống chua"]},
+    ];
+
+    // ===== Utils =====
+    const vnWeekdays = ["Chủ nhật","Thứ 2","Thứ 3","Thứ 4","Thứ 5","Thứ 6","Thứ 7"];
+    const pad2 = (n)=> String(n).padStart(2,'0');
+    function formatVNDate(d){
+      return `${vnWeekdays[d.getDay()]}, ${pad2(d.getDate())}/${pad2(d.getMonth()+1)}/${d.getFullYear()}`
+    }
+    function getTodayIndex(){ const t=new Date(); return ((t.getDate()-1)%30)+1 }
+    function getTomorrowIndex(){ const t=new Date(); const tm=new Date(t.getFullYear(), t.getMonth(), t.getDate()+1); return ((tm.getDate()-1)%30)+1 }
+
+    // localStorage helpers
+    const LS_KEY = 'menuProgress_v1';
+    function loadProgress(){
+      try{ return JSON.parse(localStorage.getItem(LS_KEY)||'{}') }catch{ return {} }
+    }
+    function saveProgress(obj){ try{ localStorage.setItem(LS_KEY, JSON.stringify(obj)) }catch{} }
+
+    // ===== State (simple) =====
+    let scope = 'tomorrow'; // default yêu cầu
+    let selectedDay = getTomorrowIndex();
+    let progress = loadProgress();
+    let compact = false;
+
+    // ===== DOM Refs =====
+    const accordionEl = document.getElementById('accordion');
+    const scopeInfoEl = document.getElementById('scopeInfo');
+    const tabToday = document.getElementById('tab-today');
+    const tabTomorrow = document.getElementById('tab-tomorrow');
+    const tabAll = document.getElementById('tab-all');
+    const compactToggle = document.getElementById('compact-toggle');
+
+    function renderScopeInfo(){
+      const todayLabel = formatVNDate(new Date());
+      const t = new Date();
+      const tm = new Date(t.getFullYear(), t.getMonth(), t.getDate()+1);
+      const tomorrowLabel = formatVNDate(tm);
+      if(scope==='all'){
+        scopeInfoEl.textContent = '';
+      } else if(scope==='today'){
+        scopeInfoEl.innerHTML = `${todayLabel} • Map vào <b>Ngày ${getTodayIndex()}</b> trong thực đơn 30 ngày`;
+      } else {
+        scopeInfoEl.innerHTML = `${tomorrowLabel} • Map vào <b>Ngày ${getTomorrowIndex()}</b> trong thực đơn 30 ngày`;
+      }
+    }
+
+    function clearAccordion(){ accordionEl.innerHTML=''; }
+
+    function mealDone(day, mealKey, total){
+      const arr = (progress[day] && progress[day][mealKey]) || [];
+      const cnt = arr.filter(Boolean).length;
+      return cnt >= total;
+    }
+
+    function ensureMealArray(day, mealKey){
+      if(!progress[day]) progress[day] = {};
+      if(!Array.isArray(progress[day][mealKey])) progress[day][mealKey] = [false,false,false];
+    }
+
+    function toggleDish(day, mealKey, i){
+      ensureMealArray(day, mealKey);
+      progress[day][mealKey][i] = !progress[day][mealKey][i];
+      saveProgress(progress);
+      // update badges
+      const badgeId = `badge-${day}-${mealKey}`;
+      const badgeEl = document.getElementById(badgeId);
+      if(badgeEl){ badgeEl.className = `inline-flex items-center px-2 py-0.5 rounded-md text-xs ${mealDone(day, mealKey, 3)?'bg-blue-600 text-white':'bg-slate-100 text-slate-700'}`; badgeEl.textContent = `${mealKey==='lunch'?'Trưa':'Tối'}: ${mealDone(day, mealKey, 3)?'xong':'chưa'}`; }
+    }
+
+    function markMeal(day, mealKey, checked){
+      ensureMealArray(day, mealKey);
+      progress[day][mealKey] = [checked,checked,checked];
+      saveProgress(progress);
+      // update checkboxes visually
+      for(let i=0;i<3;i++){
+        const cb = document.getElementById(`cb-${day}-${mealKey}-${i}`);
+        if(cb){ cb.checked = checked; }
+      }
+      const badgeId = `badge-${day}-${mealKey}`;
+      const badgeEl = document.getElementById(badgeId);
+      if(badgeEl){ badgeEl.className = `inline-flex items-center px-2 py-0.5 rounded-md text-xs ${checked?'bg-blue-600 text-white':'bg-slate-100 text-slate-700'}`; badgeEl.textContent = `${mealKey==='lunch'?'Trưa':'Tối'}: ${checked?'xong':'chưa'}`; }
+    }
+
+    function resetDay(day){
+      delete progress[day];
+      saveProgress(progress);
+      // Uncheck all
+      ['lunch','Dinner'.toLowerCase()].forEach((k)=>{
+        for(let i=0;i<3;i++){
+          const cb = document.getElementById(`cb-${day}-${k}-${i}`);
+          if(cb){ cb.checked = false; }
+        }
+        const badgeEl = document.getElementById(`badge-${day}-${k}`);
+        if(badgeEl){ badgeEl.className = 'inline-flex items-center px-2 py-0.5 rounded-md text-xs bg-slate-100 text-slate-700'; badgeEl.textContent = `${k==='lunch'?'Trưa':'Tối'}: chưa`; }
+      });
+    }
+
+    function createMealCard(dayObj, mealKey, highlight){
+      const dishes = dayObj[mealKey];
+      const day = dayObj.day;
+      const card = document.createElement('div');
+      card.className = `shadow-card rounded-xl border bg-white ${compact?'text-sm':''} ${highlight? 'ring-2 ring-blue-500':''}`;
+      const title = mealKey==='lunch'?'Bữa trưa':'Bữa tối';
+      card.innerHTML = `
+        <div class="px-4 pt-4 pb-2 font-semibold flex items-center gap-2">${title}</div>
+        <div class="p-4 pt-2 space-y-3">
+          ${dishes.map((dish, i)=>{
+            const checked = Boolean(progress[day]?.[mealKey]?.[i]);
+            return `
+            <label class="flex items-center gap-3">
+              <input id="cb-${day}-${mealKey}-${i}" type="checkbox" class="h-4 w-4" ${checked?'checked':''} />
+              <span>${dish}</span>
+            </label>`
+          }).join('')}
+          <div class="flex gap-2 pt-2">
+            <button class="px-3 py-1.5 text-sm rounded-md border bg-slate-50 hover:bg-slate-100" data-action="mark" data-day="${day}" data-meal="${mealKey}" data-checked="true">✓ Tick hết</button>
+            <button class="px-3 py-1.5 text-sm rounded-md border hover:bg-slate-50" data-action="mark" data-day="${day}" data-meal="${mealKey}" data-checked="false">Bỏ tick</button>
+          </div>
+        </div>`;
+      // events for each checkbox
+      setTimeout(()=>{
+        dishes.forEach((_, i)=>{
+          const cb = document.getElementById(`cb-${day}-${mealKey}-${i}`);
+          if(cb){ cb.addEventListener('change', ()=> toggleDish(day, mealKey, i)); }
+        })
+      });
+      return card;
+    }
+
+    function createDayItem(dayObj){
+      const wrap = document.createElement('div');
+      wrap.className = 'border rounded-xl px-2';
+
+      const headerBtn = document.createElement('button');
+      headerBtn.className = 'w-full text-left py-3 px-2 flex flex-col gap-1';
+      headerBtn.innerHTML = `
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center px-3 py-1 rounded-md bg-slate-100 text-slate-800 text-base">Ngày ${dayObj.day}</span>
+          <span class="text-slate-500 text-sm">Tự map theo ngày trong tháng</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs bg-emerald-600 text-white">3 món/bữa</span>
+          ${scope==='all' ? '' : `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs border border-dashed">${scope==='today'? formatVNDate(new Date()) : formatVNDate(new Date(new Date().setDate(new Date().getDate()+1)))}</span>`}
+        </div>`;
+
+      const content = document.createElement('div');
+      content.className = 'accordion-content px-2 pb-3';
+
+      const grid = document.createElement('div');
+      grid.className = `grid md:grid-cols-2 gap-4`;
+
+      const now = new Date();
+      const suggestDinner = (scope==='today' && now.getHours()>=17);
+
+      const lunchCard = createMealCard(dayObj, 'lunch', suggestDinner?false:false);
+      const dinnerCard = createMealCard(dayObj, 'dinner', suggestDinner?true:false);
+      if(suggestDinner){ lunchCard.classList.add('opacity-60'); }
+
+      grid.appendChild(lunchCard); grid.appendChild(dinnerCard);
+
+      const sep = document.createElement('hr'); sep.className='my-4';
+
+      const footer = document.createElement('div');
+      footer.className = 'flex items-center justify-between gap-2';
+      footer.innerHTML = `
+        <div class="flex items-center gap-2">
+          <span id="badge-${dayObj.day}-lunch" class="inline-flex items-center px-2 py-0.5 rounded-md text-xs ${mealDone(dayObj.day,'lunch', dayObj.lunch.length)?'bg-blue-600 text-white':'bg-slate-100 text-slate-700'}">Trưa: ${mealDone(dayObj.day,'lunch', dayObj.lunch.length)?'xong':'chưa'}</span>
+          <span id="badge-${dayObj.day}-dinner" class="inline-flex items-center px-2 py-0.5 rounded-md text-xs ${mealDone(dayObj.day,'dinner', dayObj.dinner.length)?'bg-blue-600 text-white':'bg-slate-100 text-slate-700'}">Tối: ${mealDone(dayObj.day,'dinner', dayObj.dinner.length)?'xong':'chưa'}</span>
+        </div>
+        <button class="px-3 py-1.5 text-sm rounded-md border hover:bg-slate-50" data-action="reset" data-day="${dayObj.day}">Reset ngày ${dayObj.day}</button>`;
+
+      content.appendChild(grid); content.appendChild(sep); content.appendChild(footer);
+
+      // Toggle accordion (single-open)
+      headerBtn.addEventListener('click', ()=>{
+        const isOpen = content.classList.contains('open');
+        document.querySelectorAll('.accordion-content.open').forEach(el=> el.classList.remove('open'));
+        if(!isOpen) content.classList.add('open');
+      });
+
+      wrap.appendChild(headerBtn); wrap.appendChild(content);
+      return {wrap, content};
+    }
+
+    function render(){
+      clearAccordion();
+      renderScopeInfo();
+      const dataset = (scope==='all') ? MENU : MENU.filter(d=> d.day === selectedDay);
+      const targetDay = (scope==='all') ? null : selectedDay;
+
+      dataset.forEach(d=>{
+        const {wrap, content} = createDayItem(d);
+        accordionEl.appendChild(wrap);
+        // auto open
+        if(targetDay && d.day===targetDay){
+          content.classList.add('open');
+        }
+      });
+
+      // Delegate buttons
+      accordionEl.addEventListener('click', (e)=>{
+        const btn = e.target.closest('button');
+        if(!btn) return;
+        const action = btn.dataset.action;
+        if(action==='mark'){
+          const day = Number(btn.dataset.day);
+          const meal = btn.dataset.meal;
+          const checked = btn.dataset.checked === 'true';
+          markMeal(day, meal, checked);
+        } else if(action==='reset'){
+          const day = Number(btn.dataset.day);
+          resetDay(day);
+          render();
+        }
+      }, { once: true });
+    }
+
+    // ===== Tabs events =====
+    function setActiveTab(){
+      [tabToday, tabTomorrow, tabAll].forEach(b=> b.classList.remove('bg-slate-100','font-medium'));
+      if(scope==='today') tabToday.classList.add('bg-slate-100','font-medium');
+      else if(scope==='tomorrow') tabTomorrow.classList.add('bg-slate-100','font-medium');
+      else tabAll.classList.add('bg-slate-100','font-medium');
+    }
+
+    tabToday.addEventListener('click', ()=>{ scope='today'; selectedDay=getTodayIndex(); setActiveTab(); render(); });
+    tabTomorrow.addEventListener('click', ()=>{ scope='tomorrow'; selectedDay=getTomorrowIndex(); setActiveTab(); render(); });
+    tabAll.addEventListener('click', ()=>{ scope='all'; setActiveTab(); render(); });
+
+    compactToggle.addEventListener('change', (e)=>{ compact = e.target.checked; render(); });
+
+    // Initial
+    document.documentElement.classList.remove('dark');
+    document.addEventListener('DOMContentLoaded', ()=>{
+      setActiveTab();
+      render();
+    });
+  </script>
+</body>
+</html>
